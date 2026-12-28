@@ -93,6 +93,7 @@ $('date').value=localDate;$('bookDate').value=localDate;
 function timeFrom(hourId,minuteId){const h=$(hourId).value,m=$(minuteId).value;return h!==''&&m!==''?h+':'+m:'';}
 function setTime(value,hourId,minuteId){if(!value)return;const [h,m]=value.split(':');$(hourId).value=h;$(minuteId).value=m;}
 function saveState(){
+ if(activeBookingId){saveCurrentSurfaceDraft();syncActiveBooking();}
  const data={bookings,activeBookingId,room,surface,entries,session:{address:$('address').value,apt:$('apt').value,inspector:$('inspector').value,date:$('date').value,time:timeFrom('timeHour','timeMinute'),finding:$('finding').value,assessment:$('assessment').value,priority:$('priority').value}};
  try{localStorage.setItem(STORE_KEY,JSON.stringify(data));}catch(e){$('saveStatus').textContent='Kunde inte spara lokalt. Exportera protokollet som säkerhetskopia.';}
 }
