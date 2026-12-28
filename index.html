@@ -110,7 +110,7 @@ function renderBookings(){
    return bookingSort(a,b);
  });
  $('bookingCount').textContent=bookings.filter(b=>b.status!=='Avslutad').length+' kommande';
- const todayKey=new Date().toISOString().slice(0,10);
+ const todayKey=localDate;
  const visible=list.filter(b=>b.status!=='Avslutad'&&b.date>=todayKey);
  $('bookingCards').replaceChildren();
  if(!visible.length){const p=document.createElement('p');p.className='muted';p.textContent='Det finns inga kommande besiktningar. Välj ”Skapa besiktning” för att planera ett nytt besök.';$('bookingCards').append(p);return;}
@@ -153,8 +153,8 @@ function renderCalendar(){
  const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth();$('calendarTitle').textContent=calendarMonth.toLocaleDateString('sv-SE',{month:'long',year:'numeric'});
  $('calendarWeekdays').innerHTML=['Mån','Tis','Ons','Tor','Fre','Lör','Sön'].map(x=>'<div class="weekday">'+x+'</div>').join('');
  const first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prevDays=new Date(y,m,0).getDate(),cells=Math.ceil((offset+days)/7)*7;
- const today=new Date().toISOString().slice(0,10);let html='';
- for(let i=0;i<cells;i++){let dayNum,key,other=false;if(i<offset){dayNum=prevDays-offset+i+1;key=new Date(y,m-1,dayNum).toISOString().slice(0,10);other=true;}else if(i>=offset+days){dayNum=i-offset-days+1;key=new Date(y,m+1,dayNum).toISOString().slice(0,10);other=true;}else{dayNum=i-offset+1;key=y+'-'+String(m+1).padStart(2,'0')+'-'+String(dayNum).padStart(2,'0');}
+ const today=localDate;let html='';
+ for(let i=0;i<cells;i++){let dayNum,key,other=false;if(i<offset){dayNum=prevDays-offset+i+1;key=(y)+'-'+String(m).padStart(2,'0')+'-'+String(dayNum).padStart(2,'0');other=true;}else if(i>=offset+days){dayNum=i-offset-days+1;key=(m===11?y+1:y)+'-'+String(m===11?1:m+2).padStart(2,'0')+'-'+String(dayNum).padStart(2,'0');other=true;}else{dayNum=i-offset+1;key=y+'-'+String(m+1).padStart(2,'0')+'-'+String(dayNum).padStart(2,'0');}
  const matches=bookings.filter(b=>b.date===key&&b.status!=='Avslutad');html+='<button type="button" class="calendar-day '+(other?'muted-day ':'')+(key===today?'today ':'')+(matches.length?'has-booking':'')+'" data-day="'+key+'"><strong>'+dayNum+'</strong>'+matches.slice(0,2).map(b=>'<span class="calendar-event">'+esc(b.time||'')+' '+esc(b.address)+'</span>').join('')+(matches.length>2?'<small>+'+(matches.length-2)+' fler</small>':'')+'</button>';}
  $('calendarDays').innerHTML=html;$('calendarDayList').textContent='';
 }
