@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 header{background:var(--navy);color:white;padding:22px max(18px,calc((100% - 980px)/2));}
 .brand{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.8}.headrow{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:26px;margin:6px 0 2px}.sub{opacity:.82;font-size:14px}
-main{max-width:980px;margin:22px auto;padding:0 16px 48px}.notice{background:#fff8e7;border:1px solid #f0d99a;color:#684f12;border-radius:12px;padding:12px 14px;font-size:13px;margin-bottom:18px}
+main{max-width:1080px;margin:22px auto;padding:0 16px 48px}.topnav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.topnav button{flex:1;min-width:110px;padding:13px 12px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:750}.topnav button.active{background:var(--navy);color:#fff;border-color:var(--navy)}.calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.calendar-day{min-height:82px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:6px;font-size:12px;overflow:hidden}.calendar-day.muted-day{opacity:.42}.calendar-day.today{border:2px solid var(--blue)}.calendar-day.has-booking{background:#edf5fa}.calendar-day strong{display:block;font-size:13px}.calendar-event{display:block;margin-top:4px;padding:3px 4px;background:var(--navy);color:white;border-radius:5px;font-size:10px;line-height:1.2;overflow-wrap:anywhere}.weekday{font-size:11px;text-align:center;color:var(--muted);font-weight:700;padding:5px 0}.home-actions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}.notice{background:#fff8e7;border:1px solid #f0d99a;color:#684f12;border-radius:12px;padding:12px 14px;font-size:13px;margin-bottom:18px}
 .card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 8px #18384b0a}
 h2{font-size:19px;margin:0 0 14px}.badge{display:inline-block;background:#edf5fa;color:#123b5d;border-radius:20px;padding:5px 10px;font-size:12px;font-weight:700}.booking{border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:13px;margin:10px 0;background:#fff;overflow:hidden}.booking[data-status="Avslutad"]{border-left-color:#8b9aa4}.booking summary{list-style:none;cursor:pointer;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}.booking summary::-webkit-details-marker{display:none}.booking summary:focus-visible{outline:3px solid #80bce2;outline-offset:-3px}.booking-date{font-weight:800;font-size:17px;color:var(--navy);grid-column:1}.booking-address{font-weight:650;font-size:15px;grid-column:1}.booking-summary-meta{font-size:13px;color:var(--muted);grid-column:1}.booking .booking-time{font-size:20px;font-weight:800;color:var(--navy);grid-column:2;grid-row:1/4;align-self:center;white-space:nowrap}.booking[open] summary{border-bottom:1px solid var(--line);background:#f8fbfd}.booking-details{padding:13px 14px}.booking-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.danger{color:#a12c2c;border-color:#e7caca}.booking-meta{font-size:13px;color:var(--muted)}[hidden]{display:none!important}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 label{display:block;font-weight:600;font-size:13px;margin-bottom:6px}.time-pickers{display:flex;align-items:center;gap:8px}.time-pickers select{flex:1;min-width:0}input,select,textarea{width:100%;border:1px solid #bdcbd5;border-radius:10px;padding:12px;font:inherit;background:white;color:var(--ink)}textarea{min-height:110px;resize:vertical}
@@ -27,10 +27,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:14px}
 <body>
 <header><div class="headrow"><div><div class="brand">BRF Umeälven</div><h1>Besiktningssystem</h1><div class="sub">Första prototypen · Lägenhetsbesiktning</div></div><div aria-hidden="true" style="font-size:34px">⌂</div></div></header>
 <main>
+<nav class="topnav" id="mainNav" aria-label="Huvudmeny"><button type="button" id="navCreate">＋ Skapa besiktning</button><button type="button" id="navProtocol">Protokoll</button><button type="button" id="navHome" class="active">Hem</button></nav>
 <div class="notice"><strong>Testversion.</strong> Besiktningsplanering och pågående protokoll sparas automatiskt lokalt i den här webbläsaren. Permanent lagring och inloggning kopplas in senare.</div>
 <section id="plannerView">
-<section class="card">
-<div class="row" style="justify-content:space-between"><div><h2 style="margin-bottom:4px">Planerade besiktningar</h2><div class="muted">Skapa och planera kommande besök. Ingen besiktning startar förrän du väljer ett kort.</div></div><span class="badge" id="bookingCount">0 bokningar</span></div>
+<section class="card" id="createPanel" hidden>
+<div class="row" style="justify-content:space-between"><div><h2 style="margin-bottom:4px">Skapa besiktning</h2><div class="muted">Skapa och planera kommande besök. Ingen besiktning startar förrän du väljer ett kort.</div></div><span class="badge" id="bookingCount">0 bokningar</span></div>
 <div class="grid" style="margin-top:16px">
 <div><label for="bookAddress">Adress</label><input id="bookAddress" placeholder="Exempel: Älvvägen 10"></div>
 <div><label for="bookApt">Lägenhetsnummer / objektnummer</label><input id="bookApt" placeholder="Exempel: 1203"></div>
@@ -40,7 +41,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:14px}
 </div>
 <div class="row" style="margin-top:14px"><button class="primary" id="createBooking" type="button">＋ Skapa besiktningskort</button><span class="muted" id="bookingStatus" aria-live="polite"></span></div>
 </section>
-<section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Kommande besiktningar</h2><button class="secondary" id="showAllBookings" type="button">Visa alla</button></div><div id="bookingCards" style="margin-top:14px"><div class="muted">Inga besiktningar planerade ännu.</div></div></section>
+<section class="card" id="homePanel"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Kommande besiktningar</h2><div class="muted">Din planeringsöversikt</div></div><button class="secondary" id="openCalendar" type="button">Visa kalender</button></div><div id="bookingCards" style="margin-top:14px"><div class="muted">Inga besiktningar planerade ännu.</div></div></section>
+<section class="card" id="calendarPanel" hidden><div class="calendar-toolbar"><button class="secondary" id="prevMonth" type="button">‹</button><h2 id="calendarTitle" style="margin:0"></h2><button class="secondary" id="nextMonth" type="button">›</button></div><div class="calendar-grid" id="calendarWeekdays"></div><div class="calendar-grid" id="calendarDays"></div><p class="muted">Välj en dag med en markering för att se bokningarna i kalendern.</p><div id="calendarDayList"></div></section>
+<section class="card" id="protocolPanel" hidden><h2>Protokollarkiv</h2><p class="muted">Här visas genomförda besiktningar. Öppna en besiktning för att granska dess registrerade uppgifter.</p><div id="protocolList"></div></section>
 </section>
 <div id="inspectionView" hidden>
 <div class="row" style="justify-content:space-between;margin:12px 0"><button class="secondary" id="backToPlanner" type="button">← Till besiktningsöversikten</button><span class="muted" id="activeBookingLabel"></span></div>
@@ -106,10 +109,11 @@ function renderBookings(){
    if(aDone!==bDone)return aDone?1:-1;
    return bookingSort(a,b);
  });
- $('bookingCount').textContent=bookings.length+' bokningar';
- const visible=showAll?list:list.filter(b=>b.status!=='Avslutad');
+ $('bookingCount').textContent=bookings.filter(b=>b.status!=='Avslutad').length+' kommande';
+ const todayKey=new Date().toISOString().slice(0,10);
+ const visible=list.filter(b=>b.status!=='Avslutad'&&b.date>=todayKey);
  $('bookingCards').replaceChildren();
- if(!visible.length){const p=document.createElement('p');p.className='muted';p.textContent='Inga besiktningar planerade ännu. Skapa ditt första besiktningskort ovan.';$('bookingCards').append(p);return;}
+ if(!visible.length){const p=document.createElement('p');p.className='muted';p.textContent='Det finns inga kommande besiktningar. Välj ”Skapa besiktning” för att planera ett nytt besök.';$('bookingCards').append(p);return;}
  visible.forEach(b=>{
    const article=document.createElement('details');article.className='booking';article.dataset.status=b.status||'Planerad';
    const date=new Date(b.date+'T12:00:00').toLocaleDateString('sv-SE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
@@ -127,12 +131,40 @@ function saveCurrentSurfaceDraft(){if(!activeBookingId)return;const text=$('find
 function loadSurfaceDraft(){const entry=entries.find(e=>e.room===room&&e.surface===surface);$('finding').value=entry?.finding||'';$('assessment').value=entry?.assessment||'utan_anmarkning';$('priority').value=entry?.priority||'Normal';photos=[];$('photos').value='';$('photoPreview').replaceChildren();$('saveStatus').textContent=entry?'Sparad dokumentation för denna yta visas.':'Ny yta – börja skriva eller diktera.';}
 function changeRoom(nextRoom){saveCurrentSurfaceDraft();room=nextRoom;loadSurfaceDraft();updateSelection();renderEntries();syncActiveBooking();saveState();}
 function changeSurface(nextSurface){saveCurrentSurfaceDraft();surface=nextSurface;loadSurfaceDraft();updateSelection();renderEntries();syncActiveBooking();saveState();}
-function showPlanner(){saveState();$('inspectionView').hidden=true;$('plannerView').hidden=false;activeBookingId=null;saveState();renderBookings();}
-function startBooking(id){const b=bookings.find(x=>x.id===id);if(!b)return;activeBookingId=id;b.status='Pågår';$('address').value=b.address;$('apt').value=b.apartment;$('inspector').value=b.inspector;$('date').value=b.date;setTime(b.time,'timeHour','timeMinute');entries=Array.isArray(b.entries)?b.entries:[];room=b.room||'Kök';surface=b.surface||'Vägg 1';$('plannerView').hidden=true;$('inspectionView').hidden=false;$('activeBookingLabel').textContent=b.address+' · '+b.apartment;loadSurfaceDraft();updateSelection();renderEntries();saveState();window.scrollTo(0,0);}
+function showPlanner(){saveState();$('inspectionView').hidden=true;$('mainNav').hidden=false;$('plannerView').hidden=false;activeBookingId=null;saveState();showPage('home');renderBookings();}
+function startBooking(id){const b=bookings.find(x=>x.id===id);if(!b)return;activeBookingId=id;b.status='Pågår';$('address').value=b.address;$('apt').value=b.apartment;$('inspector').value=b.inspector;$('date').value=b.date;setTime(b.time,'timeHour','timeMinute');entries=Array.isArray(b.entries)?b.entries:[];room=b.room||'Kök';surface=b.surface||'Vägg 1';$('plannerView').hidden=true;$('inspectionView').hidden=false;$('mainNav').hidden=true;$('activeBookingLabel').textContent=b.address+' · '+b.apartment;loadSurfaceDraft();updateSelection();renderEntries();saveState();window.scrollTo(0,0);}
 function syncActiveBooking(){const b=bookings.find(x=>x.id===activeBookingId);if(!b)return;b.address=$('address').value;b.apartment=$('apt').value;b.inspector=$('inspector').value;b.date=$('date').value;b.time=timeFrom('timeHour','timeMinute');b.entries=entries;b.room=room;b.surface=surface;}
+
+let calendarMonth=new Date();calendarMonth.setDate(1);
+function showPage(page){
+ const pages=['home','create','calendar','protocol'];
+ $('homePanel').hidden=page!=='home';$('createPanel').hidden=page!=='create';$('calendarPanel').hidden=page!=='calendar';$('protocolPanel').hidden=page!=='protocol';
+ $('navHome').classList.toggle('active',page==='home');$('navCreate').classList.toggle('active',page==='create');$('navProtocol').classList.toggle('active',page==='protocol');
+ if(page==='calendar')renderCalendar();if(page==='protocol')renderProtocols();
+ window.scrollTo(0,0);
+}
+function renderProtocols(){
+ const root=$('protocolList');root.replaceChildren();
+ const done=bookings.filter(b=>b.status==='Avslutad').sort((a,b)=>bookingSort(b,a));
+ if(!done.length){root.textContent='Inga avslutade protokoll ännu.';return;}
+ done.forEach(b=>{const el=document.createElement('details');el.className='booking';const summary=document.createElement('summary');summary.innerHTML='<span class="booking-date">'+esc(new Date(b.date+'T12:00:00').toLocaleDateString('sv-SE',{day:'numeric',month:'long',year:'numeric'}))+'</span>';const body=document.createElement('div');body.className='booking-details';body.innerHTML='<strong>'+esc(b.address)+'</strong><div class="booking-meta">Objekt: '+esc(b.apartment||'Ej angivet')+' · Besiktningsperson: '+esc(b.inspector||'Ej angiven')+'</div><div class="booking-actions"><button class="secondary" type="button" data-protocol-export="'+esc(b.id)+'">Exportera JSON</button></div>';el.append(summary,body);root.append(el);});
+}
+function renderCalendar(){
+ const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth();$('calendarTitle').textContent=calendarMonth.toLocaleDateString('sv-SE',{month:'long',year:'numeric'});
+ $('calendarWeekdays').innerHTML=['Mån','Tis','Ons','Tor','Fre','Lör','Sön'].map(x=>'<div class="weekday">'+x+'</div>').join('');
+ const first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prevDays=new Date(y,m,0).getDate(),cells=Math.ceil((offset+days)/7)*7;
+ const today=new Date().toISOString().slice(0,10);let html='';
+ for(let i=0;i<cells;i++){let dayNum,key,other=false;if(i<offset){dayNum=prevDays-offset+i+1;key=new Date(y,m-1,dayNum).toISOString().slice(0,10);other=true;}else if(i>=offset+days){dayNum=i-offset-days+1;key=new Date(y,m+1,dayNum).toISOString().slice(0,10);other=true;}else{dayNum=i-offset+1;key=y+'-'+String(m+1).padStart(2,'0')+'-'+String(dayNum).padStart(2,'0');}
+ const matches=bookings.filter(b=>b.date===key&&b.status!=='Avslutad');html+='<button type="button" class="calendar-day '+(other?'muted-day ':'')+(key===today?'today ':'')+(matches.length?'has-booking':'')+'" data-day="'+key+'"><strong>'+dayNum+'</strong>'+matches.slice(0,2).map(b=>'<span class="calendar-event">'+esc(b.time||'')+' '+esc(b.address)+'</span>').join('')+(matches.length>2?'<small>+'+(matches.length-2)+' fler</small>':'')+'</button>';}
+ $('calendarDays').innerHTML=html;$('calendarDayList').textContent='';
+}
+$('navHome').addEventListener('click',()=>showPage('home'));$('navCreate').addEventListener('click',()=>showPage('create'));$('navProtocol').addEventListener('click',()=>showPage('protocol'));$('openCalendar').addEventListener('click',()=>showPage('calendar'));
+$('prevMonth').addEventListener('click',()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);renderCalendar();});$('nextMonth').addEventListener('click',()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);renderCalendar();});
+$('calendarDays').addEventListener('click',e=>{const day=e.target.closest('[data-day]')?.dataset.day;if(!day)return;const found=bookings.filter(b=>b.date===day&&b.status!=='Avslutad');const root=$('calendarDayList');root.replaceChildren();const h=document.createElement('h3');h.textContent=new Date(day+'T12:00:00').toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'});root.append(h);if(!found.length){const p=document.createElement('p');p.className='muted';p.textContent='Inga planerade besiktningar den här dagen.';root.append(p);}found.forEach(b=>{const p=document.createElement('p');p.textContent=(b.time?b.time+' · ':'')+b.address+' · '+(b.apartment||'');root.append(p);});});
+$('protocolList').addEventListener('click',e=>{const id=e.target.closest('[data-protocol-export]')?.dataset.protocolExport;if(!id)return;const b=bookings.find(x=>x.id===id);if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(b,null,2)],{type:'application/json'}));a.download='protokoll-'+(b.apartment||'besiktning')+'.json';a.click();URL.revokeObjectURL(a.href);});
 $('createBooking').addEventListener('click',()=>{const address=$('bookAddress').value.trim(),date=$('bookDate').value,time=timeFrom('bookHour','bookMinute');if(!address||!date){$('bookingStatus').textContent='Fyll i adress och datum innan du skapar kortet. Klockslag är frivilligt.';return;}const b=editingBookingId?bookings.find(x=>x.id===editingBookingId):{id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),status:'Planerad',entries:[],room:'Kök',surface:'Vägg 1'};if(!b)return;b.address=address;b.apartment=$('bookApt').value.trim();b.inspector=$('bookInspector').value.trim();b.date=date;b.time=time;if(!editingBookingId)bookings.push(b);editingBookingId=null;$('createBooking').textContent='＋ Skapa besiktningskort';saveState();renderBookings();$('bookingStatus').textContent='Besiktningskortet har sparats.';$('bookAddress').value='';$('bookApt').value='';$('bookInspector').value='';$('bookHour').value='';$('bookMinute').value='';});
 $('bookingCards').addEventListener('click',e=>{const btn=e.target.closest('button[data-action]');if(!btn)return;const b=bookings.find(x=>x.id===btn.dataset.id);if(!b)return;if(btn.dataset.action==='start')startBooking(b.id);if(btn.dataset.action==='edit'){editingBookingId=b.id;$('bookAddress').value=b.address;$('bookApt').value=b.apartment;$('bookInspector').value=b.inspector;$('bookDate').value=b.date;setTime(b.time,'bookHour','bookMinute');$('createBooking').textContent='Spara ändringar';$('bookingStatus').textContent='Du redigerar ett befintligt besiktningskort.';window.scrollTo(0,0);}if(btn.dataset.action==='delete'&&confirm('Vill du ta bort besiktningen på '+b.address+'?')){bookings=bookings.filter(x=>x.id!==b.id);saveState();renderBookings();}});
-$('showAllBookings').addEventListener('click',()=>{showAll=!showAll;$('showAllBookings').textContent=showAll?'Visa endast kommande':'Visa alla';renderBookings();});
+
 $('backToPlanner').addEventListener('click',()=>{if(!confirm('Avsluta den aktiva arbetsvyn och återgå till besiktningsöversikten? Dina uppgifter sparas.'))return;const b=bookings.find(x=>x.id===activeBookingId);if(b){syncActiveBooking();b.status='Pågår';}showPlanner();});
 document.querySelectorAll('.room').forEach(b=>b.addEventListener('click',()=>changeRoom(b.dataset.room)));
 document.querySelectorAll('.surface').forEach(b=>b.addEventListener('click',()=>changeSurface(b.dataset.surface)));
@@ -152,7 +184,7 @@ $('micButton').addEventListener('click',()=>{if(recognition){try{recognition.sta
 $('stopButton').addEventListener('click',()=>{if(recognition)recognition.stop();$('micButton').disabled=false;$('stopButton').disabled=true;$('speechStatus').textContent='Dikteringen är stoppad. Granska texten innan du sparar.';});
 window.addEventListener('beforeunload',e=>{if(activeBookingId){syncActiveBooking();saveState();e.preventDefault();e.returnValue='';}});
 loadState();renderBookings();renderEntries();updateSelection();
-if(activeBookingId&&bookings.some(b=>b.id===activeBookingId)){$('plannerView').hidden=true;$('inspectionView').hidden=false;const b=bookings.find(x=>x.id===activeBookingId);$('activeBookingLabel').textContent=b.address+' · '+b.apartment;}
-else{$('inspectionView').hidden=true;$('plannerView').hidden=false;}
+if(activeBookingId&&bookings.some(b=>b.id===activeBookingId)){$('plannerView').hidden=true;$('inspectionView').hidden=false;$('mainNav').hidden=true;const b=bookings.find(x=>x.id===activeBookingId);$('activeBookingLabel').textContent=b.address+' · '+b.apartment;}
+else{$('inspectionView').hidden=true;$('mainNav').hidden=false;$('plannerView').hidden=false;showPage('home');}
 </script>
 </body></html>
