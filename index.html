@@ -114,7 +114,7 @@ function renderBookings(){
    const date=new Date(b.date+'T12:00:00').toLocaleDateString('sv-SE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
    const dateShort=new Date(b.date+'T12:00:00').toLocaleDateString('sv-SE',{day:'numeric',month:'long',year:'numeric'});
    const summary=document.createElement('summary');
-   summary.innerHTML='<span class="booking-date">'+esc(dateShort)+'</span><span class="booking-address">'+esc(b.address)+'</span><span class="booking-summary-meta">'+esc(b.apartment?'Lägenhet/objekt: '+b.apartment:'Objektnummer saknas')+' · '+esc(b.status||'Planerad')+'</span><span class="booking-time">'+esc(b.time||'—')+'</span>';
+   summary.innerHTML='<span class="booking-date">'+esc(dateShort)+'</span><span class="booking-summary-meta">'+esc(b.apartment?'Lägenhet/objekt: '+b.apartment:'Objektnummer saknas')+' · '+esc(b.status||'Planerad')+'</span><span class="booking-time">'+esc(b.time||'—')+'</span>';
    const detail=document.createElement('div');detail.className='booking-details';
    detail.innerHTML='<div class="booking-meta">'+esc(date)+'<br>Adress: '+esc(b.address)+'<br>Lägenhets-/objektnummer: '+esc(b.apartment||'Ej angivet')+'<br>Besiktningsperson: '+esc(b.inspector||'Ej angiven')+'<br>Status: '+esc(b.status||'Planerad')+'</div><div class="booking-actions"><button class="primary" data-action="start" data-id="'+esc(b.id)+'">'+(b.status==='Pågår'?'Fortsätt besiktning':'Starta besiktning')+'</button><button class="secondary" data-action="edit" data-id="'+esc(b.id)+'">Ändra</button><button class="secondary danger" data-action="delete" data-id="'+esc(b.id)+'">Ta bort</button></div>';
    article.append(summary,detail);$('bookingCards').append(article);
