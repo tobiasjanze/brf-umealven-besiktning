@@ -30,7 +30,7 @@ button{cursor:pointer}button:hover:not(:disabled){transform:translateY(-2px);box
 footer{text-align:center;color:var(--muted);font-size:12px;padding:14px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rooms{grid-template-columns:repeat(6,minmax(0,1fr))}.surfaces{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:420px){h1{font-size:23px}.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.surfaces{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style>
+ .logout-button{min-height:52px;padding:10px 17px;border-radius:12px;font-size:16px;font-weight:750;display:inline-flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 0 #dce5eb,0 7px 14px #102f4520}.logout-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#e8f1f7;color:var(--blue)}.logout-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}@media(max-width:699px){.logout-button{min-height:46px;padding:8px 12px;font-size:14px;gap:7px}.logout-icon{width:27px;height:27px;flex-basis:27px}}</style>
 </head>
 <body>
 <section id="loginPanel" class="card" style="max-width:440px;margin:12vh auto;padding:28px" hidden>
@@ -39,7 +39,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:14px}
 <div id="loginStatus" class="status" role="status"></div>
 </section>
 <div id="appShell" hidden>
-<header><div class="headrow"><a class="brand-block brand-home-link" href="#home" id="brandHome" aria-label="Gå till Hem"><img class="brand-logo" src="assets/brf-umealven-logo.svg?v=soft-silver-shadow-5" alt=""><span class="brand-heading"><h1>Besiktningssystem</h1><span class="sub">Första prototypen · Lägenhetsbesiktning</span></span></a><button type="button" id="logoutButton" class="secondary">Logga ut</button></div></header>
+<header><div class="headrow"><a class="brand-block brand-home-link" href="#home" id="brandHome" aria-label="Gå till Hem"><img class="brand-logo" src="assets/brf-umealven-logo.svg?v=soft-silver-shadow-5" alt=""><span class="brand-heading"><h1>Besiktningssystem</h1><span class="sub">Första prototypen · Lägenhetsbesiktning</span></span></a><button type="button" id="logoutButton" class="secondary logout-button"><span class="logout-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span>Logga ut</span></button></div></header>
 <main>
 <nav class="topnav" id="mainNav" aria-label="Huvudmeny">
 <button type="button" id="navCreate"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="nav-label">Skapa besiktning</span></button>
