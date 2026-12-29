@@ -33,7 +33,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:14px}
 </style>
 </head>
 <body>
-<header><div class="headrow"><a class="brand-block brand-home-link" href="#home" id="brandHome" aria-label="Gå till Hem"><img class="brand-logo" src="assets/brf-umealven-logo.svg?v=soft-silver-shadow-5" alt=""><span class="brand-heading"><h1>Besiktningssystem</h1><span class="sub">Första prototypen · Lägenhetsbesiktning</span></span></a></div></header>
+<section id="loginPanel" class="card" style="max-width:440px;margin:12vh auto;padding:28px" hidden>
+<h1 style="margin-top:0">Logga in</h1><p class="muted">Använd ditt befintliga BRF Umeälven-konto.</p>
+<form id="loginForm"><label for="loginEmail">E-post</label><input id="loginEmail" type="email" autocomplete="username" required><label for="loginPassword" style="margin-top:12px">Lösenord</label><input id="loginPassword" type="password" autocomplete="current-password" required><button class="primary" type="submit" style="width:100%;margin-top:18px">Logga in</button></form>
+<div id="loginStatus" class="status" role="status"></div>
+</section>
+<div id="appShell" hidden>
+<header><div class="headrow"><a class="brand-block brand-home-link" href="#home" id="brandHome" aria-label="Gå till Hem"><img class="brand-logo" src="assets/brf-umealven-logo.svg?v=soft-silver-shadow-5" alt=""><span class="brand-heading"><h1>Besiktningssystem</h1><span class="sub">Första prototypen · Lägenhetsbesiktning</span></span></a><button type="button" id="logoutButton" class="secondary">Logga ut</button></div></header>
 <main>
 <nav class="topnav" id="mainNav" aria-label="Huvudmeny">
 <button type="button" id="navCreate"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="nav-label">Skapa besiktning</span></button>
@@ -97,22 +103,66 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:14px}
 </div>
 <footer>BRF Umeälven · Prototyp för utvärdering · Inte ansluten till produktionsdatabasen</footer>
 </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=id=>document.getElementById(id);
-const STORE_KEY='brfUmealvenBesiktning_v2';
+const SUPABASE_URL='https://nvfgoswznutifhxvqbfg.supabase.co';
+const SUPABASE_KEY='sb_publishable_I_Y6_Y6UkUM0D04tHWrE7w_4gqjh0QQ';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null,saveTimer=null,saveQueue=Promise.resolve(),isLoadingRemote=false;
 let room='Kök',surface='Vägg 1',entries=[],photos=[],bookings=[],activeBookingId=null,editingBookingId=null,showAll=false;
 function fillTime(hourId,minuteId){for(let h=0;h<24;h++)$(hourId).add(new Option(String(h).padStart(2,'0'),String(h).padStart(2,'0')));for(let m=0;m<60;m++)$(minuteId).add(new Option(String(m).padStart(2,'0'),String(m).padStart(2,'0')));}
 fillTime('timeHour','timeMinute');fillTime('bookHour','bookMinute');
 const today=new Date();const localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('date').value=localDate;$('bookDate').value=localDate;
 function timeFrom(hourId,minuteId){const h=$(hourId).value,m=$(minuteId).value;return h!==''&&m!==''?h+':'+m:'';}
-function setTime(value,hourId,minuteId){if(!value)return;const [h,m]=value.split(':');$(hourId).value=h;$(minuteId).value=m;}
+function setTime(value,hourId,minuteId){$(hourId).value='';$(minuteId).value='';if(!value)return;const [h,m]=value.split(':');$(hourId).value=h;$(minuteId).value=m;}
 function saveState(){
- if(activeBookingId){saveCurrentSurfaceDraft();syncActiveBooking();}
- const data={bookings,activeBookingId,room,surface,entries,session:{address:$('address').value,apt:$('apt').value,inspector:$('inspector').value,date:$('date').value,time:timeFrom('timeHour','timeMinute'),finding:$('finding').value,assessment:$('assessment').value,priority:$('priority').value}};
- try{localStorage.setItem(STORE_KEY,JSON.stringify(data));}catch(e){$('saveStatus').textContent='Kunde inte spara lokalt. Exportera protokollet som säkerhetskopia.';}
+ if(!currentUser||isLoadingRemote)return;
+ clearTimeout(saveTimer);
+ saveTimer=setTimeout(()=>{saveQueue=saveQueue.then(persistAll).catch(e=>{console.error(e);$('saveStatus').textContent='Databassparning misslyckades: '+(e.message||'okänt fel');$('bookingStatus').textContent='Kunde inte spara i databasen.';});},500);
 }
-function loadState(){try{const d=JSON.parse(localStorage.getItem(STORE_KEY)||'{}');bookings=Array.isArray(d.bookings)?d.bookings:[];activeBookingId=d.activeBookingId||null;room=d.room||'Kök';surface=d.surface||'Vägg 1';entries=Array.isArray(d.entries)?d.entries:[];if(d.session){$('address').value=d.session.address||'';$('apt').value=d.session.apt||'';$('inspector').value=d.session.inspector||'';$('date').value=d.session.date||localDate;setTime(d.session.time,'timeHour','timeMinute');$('finding').value=d.session.finding||'';$('assessment').value=d.session.assessment||'utan_anmarkning';$('priority').value=d.session.priority||'Normal';}}catch(e){bookings=[];entries=[];activeBookingId=null;}}
+async function persistAll(){
+ if(!currentUser)return;
+ if(activeBookingId){saveCurrentSurfaceDraft();syncActiveBooking();}
+ for(const b of bookings){
+  const row={id:b.id,address:b.address,apartment_number:b.apartment||'',inspector:b.inspector||'',inspection_date:b.date,inspection_time:b.time||null,status:b.status||'Planerad',current_room:b.room||'Kök',current_surface:b.surface||'Vägg 1',updated_by:currentUser.id,updated_at:new Date().toISOString()};
+  const {error}=await db.from('besiktning_lagenheter').upsert(row,{onConflict:'id'});if(error)throw error;
+  const roomNames=[...new Set((b.entries||[]).map(e=>e.room))];
+  const roomIds={};
+  for(const name of roomNames){
+   const {data,error:re}=await db.from('besiktning_lagenhet_rum').upsert({inspection_id:b.id,room_name:name},{onConflict:'inspection_id,room_name'}).select('id').single();
+   if(re)throw re;roomIds[name]=data.id;
+  }
+  const {error:delError}=await db.from('besiktning_lagenhet_punkter').delete().eq('inspection_id',b.id);if(delError)throw delError;
+  const points=(b.entries||[]).map(e=>({inspection_id:b.id,room_id:roomIds[e.room],surface_name:e.surface,finding:e.finding||'',assessment:e.assessment||'utan_anmarkning',priority:e.priority||'Normal',created_by:currentUser.id}));
+  if(points.length){const {error:pe}=await db.from('besiktning_lagenhet_punkter').insert(points);if(pe)throw pe;}
+ }
+}
+async function loadState(){
+ isLoadingRemote=true;
+ try{
+  const {data:rows,error}=await db.from('besiktning_lagenheter').select('*').order('inspection_date',{ascending:true});if(error)throw error;
+  const {data:rooms,error:roomError}=await db.from('besiktning_lagenhet_rum').select('*');if(roomError)throw roomError;
+  const {data:points,error:pointError}=await db.from('besiktning_lagenhet_punkter').select('*');if(pointError)throw pointError;
+  const roomMap=new Map((rooms||[]).map(r=>[r.id,r]));
+  bookings=(rows||[]).map(b=>({id:b.id,address:b.address,apartment:b.apartment_number||'',inspector:b.inspector||'',date:b.inspection_date,time:b.inspection_time?String(b.inspection_time).slice(0,5):'',status:b.status,room:b.current_room||'Kök',surface:b.current_surface||'Vägg 1',entries:(points||[]).filter(p=>p.inspection_id===b.id).map(p=>({room:roomMap.get(p.room_id)?.room_name||'Kök',surface:p.surface_name,finding:p.finding,assessment:p.assessment,priority:p.priority,photoNames:[]}))}));
+  if(activeBookingId&&!bookings.some(b=>b.id===activeBookingId))activeBookingId=null;
+ }finally{isLoadingRemote=false;}
+}
+async function enterApp(user){
+ currentUser=user;$('loginPanel').hidden=true;$('appShell').hidden=false;
+ try{await loadState();renderBookings();renderEntries();updateSelection();
+  if(activeBookingId&&bookings.some(b=>b.id===activeBookingId)){$('plannerView').hidden=true;$('inspectionView').hidden=false;$('mainNav').hidden=true;const b=bookings.find(x=>x.id===activeBookingId);$('activeBookingLabel').textContent=b.address+' · '+b.apartment;loadSurfaceDraft();}
+  else{$('inspectionView').hidden=true;$('mainNav').hidden=false;$('plannerView').hidden=false;showPage('home');}
+ }catch(e){console.error(e);$('bookingCards').textContent='Kunde inte läsa besiktningsdatabasen. Kontrollera att SQL-migreringen är körd. '+(e.message||'');}
+}
+function showLogin(){currentUser=null;$('appShell').hidden=true;$('loginPanel').hidden=false;}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('loginForm').querySelector('button');button.disabled=true;$('loginStatus').textContent='Loggar in…';const {data,error}=await db.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});button.disabled=false;if(error){$('loginStatus').textContent='Inloggningen misslyckades. Kontrollera e-post och lösenord.';return;}await enterApp(data.user);});
+$('logoutButton').addEventListener('click',async()=>{await db.auth.signOut();showLogin();});
+db.auth.onAuthStateChange((event,session)=>{if(session?.user&&!currentUser)enterApp(session.user);else if(!session?.user&&currentUser)showLogin();});
+db.auth.getSession().then(({data,error})=>{if(error){showLogin();return;}if(data.session?.user)enterApp(data.session.user);else showLogin();});
 function esc(s){return String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function bookingSort(a,b){return (a.date+' '+a.time).localeCompare(b.date+' '+b.time);}
 function renderBookings(){
@@ -195,8 +245,6 @@ if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang='sv-S
 $('micButton').addEventListener('click',()=>{if(recognition){try{recognition.start();$('micButton').disabled=true;$('stopButton').disabled=false;$('speechStatus').textContent='Lyssnar… prata tydligt på svenska.';}catch(e){$('speechStatus').textContent='Kunde inte starta mikrofonen. Kontrollera webbläsarens mikrofontillstånd.';}}});
 $('stopButton').addEventListener('click',()=>{if(recognition)recognition.stop();$('micButton').disabled=false;$('stopButton').disabled=true;$('speechStatus').textContent='Dikteringen är stoppad. Granska texten innan du sparar.';});
 window.addEventListener('beforeunload',e=>{if(activeBookingId){syncActiveBooking();saveState();e.preventDefault();e.returnValue='';}});
-loadState();renderBookings();renderEntries();updateSelection();
-if(activeBookingId&&bookings.some(b=>b.id===activeBookingId)){$('plannerView').hidden=true;$('inspectionView').hidden=false;$('mainNav').hidden=true;const b=bookings.find(x=>x.id===activeBookingId);$('activeBookingLabel').textContent=b.address+' · '+b.apartment;}
-else{$('inspectionView').hidden=true;$('mainNav').hidden=false;$('plannerView').hidden=false;showPage('home');}
+showLogin();
 </script>
 </body></html>
