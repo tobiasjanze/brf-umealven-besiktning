@@ -99,7 +99,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:14px}
 <div style="margin-top:14px"><label for="photos">Fotografera eller välj bilder</label><input id="photos" type="file" accept="image/*" capture="environment" multiple><div class="photo-preview" id="photoPreview"></div></div>
 <div class="row" style="margin-top:16px"><button class="primary" id="saveButton" type="button">Lägg till i testprotokollet</button><span class="muted" id="saveStatus" aria-live="polite"></span></div>
 </section>
-<section class="card"><h2>5. Registrerade kontrollpunkter</h2><div id="entries" class="muted">Inga kontrollpunkter registrerade ännu.</div><div class="row" style="margin-top:14px"><button class="secondary" id="exportButton" type="button">Ladda ner testprotokoll (JSON)</button><button class="secondary" id="clearButton" type="button">Rensa testuppgifter</button></div></section>
+<section class="card"><h2>5. Registrerade kontrollpunkter</h2><div id="entries" class="muted">Inga kontrollpunkter registrerade ännu.</div><div class="row" style="margin-top:14px"><button class="secondary" id="exportButton" type="button">Ladda ner testprotokoll (JSON)</button><button class="secondary" id="clearButton" type="button">Rensa testuppgifter</button><button class="primary" id="finishButton" type="button">Avsluta besiktning</button></div></section>
 </div>
 <footer>BRF Umeälven · Prototyp för utvärdering · Inte ansluten till produktionsdatabasen</footer>
 </main>
@@ -165,7 +165,7 @@ async function enterApp(user){
 }
 function showLogin(){currentUser=null;$('appShell').hidden=true;$('loginPanel').hidden=false;}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('loginForm').querySelector('button');button.disabled=true;$('loginStatus').textContent='Loggar in…';const {data,error}=await db.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});button.disabled=false;if(error){$('loginStatus').textContent='Inloggningen misslyckades. Kontrollera e-post och lösenord.';return;}});
-$('logoutButton').addEventListener('click',async()=>{await db.auth.signOut();showLogin();});
+$('logoutButton').addEventListener('click',async()=>{const button=$('logoutButton');button.disabled=true;try{clearTimeout(saveTimer);await saveQueue;if(currentUser)await persistAll();const {error}=await db.auth.signOut();if(error)throw error;showLogin();}catch(error){$('saveStatus').textContent='Utloggningen kunde inte slutföras eftersom sparningen misslyckades: '+error.message;}finally{button.disabled=false;}});
 db.auth.onAuthStateChange((event,session)=>{if(session?.user&&!currentUser)enterApp(session.user);else if(!session?.user&&currentUser)showLogin();});
 db.auth.getSession().then(({data,error})=>{if(error){showLogin();return;}if(data.session?.user)enterApp(data.session.user);else showLogin();});
 function esc(s){return String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
@@ -207,6 +207,14 @@ async function deleteBooking(b){
 }
 function startBooking(id){const b=bookings.find(x=>x.id===id);if(!b)return;activeBookingId=id;b.status='Pågår';$('address').value=b.address;$('apt').value=b.apartment;$('inspector').value=b.inspector;$('date').value=b.date;setTime(b.time,'timeHour','timeMinute');entries=Array.isArray(b.entries)?b.entries:[];room=b.room||'Kök';surface=b.surface||'Vägg 1';$('plannerView').hidden=true;$('inspectionView').hidden=false;$('mainNav').hidden=true;$('activeBookingLabel').textContent=b.address+' · '+b.apartment;loadSurfaceDraft();updateSelection();renderEntries();saveState();window.scrollTo(0,0);}
 function syncActiveBooking(){const b=bookings.find(x=>x.id===activeBookingId);if(!b)return;b.address=$('address').value;b.apartment=$('apt').value;b.inspector=$('inspector').value;b.date=$('date').value;b.time=timeFrom('timeHour','timeMinute');b.entries=entries;b.room=room;b.surface=surface;}
+async function finishInspection(){
+ if(!activeBookingId)return;
+ if(!confirm('Avsluta besiktningen och flytta den till protokollarkivet? Kontrollera att alla rum och ytor är dokumenterade.'))return;
+ const b=bookings.find(x=>x.id===activeBookingId);if(!b)return;
+ saveCurrentSurfaceDraft();syncActiveBooking();const oldStatus=b.status;b.status='Avslutad';$('saveStatus').textContent='Sparar och avslutar besiktningen…';
+ try{await persistAll();activeBookingId=null;showPlanner();$('bookingStatus').textContent='Besiktningen är avslutad och finns i Protokoll.';}
+ catch(error){b.status=oldStatus;$('saveStatus').textContent='Besiktningen kunde inte avslutas: '+(error.message||'databasfel');}
+}
 
 let calendarMonth=new Date();calendarMonth.setDate(1);
 function showPage(page){
@@ -243,6 +251,7 @@ document.querySelectorAll('.room').forEach(b=>b.addEventListener('click',()=>cha
 document.querySelectorAll('.surface').forEach(b=>b.addEventListener('click',()=>changeSurface(b.dataset.surface)));
 $('entries').addEventListener('click',e=>{const target=e.target.closest('button[data-room][data-surface]');if(!target)return;saveCurrentSurfaceDraft();room=target.dataset.room;surface=target.dataset.surface;loadSurfaceDraft();updateSelection();renderEntries();syncActiveBooking();saveState();window.scrollTo({top:$('finding').getBoundingClientRect().top+window.scrollY-100,behavior:'smooth'});});
 $('photos').addEventListener('change',e=>{photos=[...e.target.files];$('photoPreview').replaceChildren(...photos.map(f=>{const img=document.createElement('img');img.alt=f.name;img.src=URL.createObjectURL(f);return img;}));});
+$('finishButton').addEventListener('click',finishInspection);
 $('saveButton').addEventListener('click',()=>{saveCurrentSurfaceDraft();renderEntries();syncActiveBooking();saveState();$('saveStatus').textContent='Dokumentationen för '+room+' · '+surface+' är sparad. Du kan byta yta eller rum.';});
 $('exportButton').addEventListener('click',()=>{saveCurrentSurfaceDraft();syncActiveBooking();const data={address:$('address').value,apartment:$('apt').value,inspector:$('inspector').value,date:$('date').value,time:timeFrom('timeHour','timeMinute'),entries};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='besiktningsprotokoll-test.json';a.click();URL.revokeObjectURL(a.href);});
 $('clearButton').addEventListener('click',()=>{if(confirm('Rensa alla kontrollpunkter i den här besiktningen?')){entries=[];$('finding').value='';$('assessment').value='utan_anmarkning';$('priority').value='Normal';photos=[];$('photos').value='';$('photoPreview').replaceChildren();renderEntries();syncActiveBooking();if(activeBookingId){db.from('besiktning_app_punkter').delete().eq('inspection_id',activeBookingId).then(({error})=>{if(error)$('saveStatus').textContent='Kunde inte rensa databasen: '+error.message;else $('saveStatus').textContent='Kontrollpunkterna är rensade.';});}saveState();$('saveStatus').textContent='Kontrollpunkterna är rensade.';}});
