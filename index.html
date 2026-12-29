@@ -135,9 +135,8 @@ async function persistAll(){
    const {data,error:re}=await db.from('besiktning_lagenhet_rum').upsert({inspection_id:b.id,room_name:name},{onConflict:'inspection_id,room_name'}).select('id').single();
    if(re)throw re;roomIds[name]=data.id;
   }
-  const {error:delError}=await db.from('besiktning_lagenhet_punkter').delete().eq('inspection_id',b.id);if(delError)throw delError;
   const points=(b.entries||[]).map(e=>({inspection_id:b.id,room_id:roomIds[e.room],surface_name:e.surface,finding:e.finding||'',assessment:e.assessment||'utan_anmarkning',priority:e.priority||'Normal',created_by:currentUser.id}));
-  if(points.length){const {error:pe}=await db.from('besiktning_lagenhet_punkter').insert(points);if(pe)throw pe;}
+  if(points.length){const {error:pe}=await db.from('besiktning_lagenhet_punkter').upsert(points,{onConflict:'room_id,surface_name'});if(pe)throw pe;}
  }
 }
 async function loadState(){
@@ -234,7 +233,7 @@ $('entries').addEventListener('click',e=>{const target=e.target.closest('button[
 $('photos').addEventListener('change',e=>{photos=[...e.target.files];$('photoPreview').replaceChildren(...photos.map(f=>{const img=document.createElement('img');img.alt=f.name;img.src=URL.createObjectURL(f);return img;}));});
 $('saveButton').addEventListener('click',()=>{saveCurrentSurfaceDraft();renderEntries();syncActiveBooking();saveState();$('saveStatus').textContent='Dokumentationen för '+room+' · '+surface+' är sparad. Du kan byta yta eller rum.';});
 $('exportButton').addEventListener('click',()=>{saveCurrentSurfaceDraft();syncActiveBooking();const data={address:$('address').value,apartment:$('apt').value,inspector:$('inspector').value,date:$('date').value,time:timeFrom('timeHour','timeMinute'),entries};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='besiktningsprotokoll-test.json';a.click();URL.revokeObjectURL(a.href);});
-$('clearButton').addEventListener('click',()=>{if(confirm('Rensa alla kontrollpunkter i den här besiktningen?')){entries=[];$('finding').value='';$('assessment').value='utan_anmarkning';$('priority').value='Normal';photos=[];$('photos').value='';$('photoPreview').replaceChildren();renderEntries();syncActiveBooking();saveState();$('saveStatus').textContent='Kontrollpunkterna är rensade.';}});
+$('clearButton').addEventListener('click',()=>{if(confirm('Rensa alla kontrollpunkter i den här besiktningen?')){entries=[];$('finding').value='';$('assessment').value='utan_anmarkning';$('priority').value='Normal';photos=[];$('photos').value='';$('photoPreview').replaceChildren();renderEntries();syncActiveBooking();if(activeBookingId){db.from('besiktning_lagenhet_punkter').delete().eq('inspection_id',activeBookingId).then(({error})=>{if(error)$('saveStatus').textContent='Kunde inte rensa databasen: '+error.message;else $('saveStatus').textContent='Kontrollpunkterna är rensade.';});}saveState();$('saveStatus').textContent='Kontrollpunkterna är rensade.';}});
 ['address','apt','inspector','date','timeHour','timeMinute'].forEach(id=>$(id).addEventListener('input',()=>{syncActiveBooking();saveState();}));
 ['finding','assessment','priority'].forEach(id=>$(id).addEventListener('input',()=>{saveCurrentSurfaceDraft();syncActiveBooking();saveState();}));
 ['address','apt','inspector','date','timeHour','timeMinute'].forEach(id=>$(id).addEventListener('change',()=>{syncActiveBooking();saveState();}));
