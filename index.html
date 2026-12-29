@@ -152,7 +152,7 @@ async function loadState(){
   const {data:rooms,error:roomError}=await db.from('besiktning_app_rum').select('*');if(roomError)throw roomError;
   const {data:points,error:pointError}=await db.from('besiktning_app_punkter').select('*');if(pointError)throw pointError;
   const roomMap=new Map((rooms||[]).map(r=>[r.id,r]));
-  bookings=(rows||[]).map(b=>({id:b.id,address:b.address,apartment:b.apartment_number||'',inspector:b.inspector||'',date:b.inspection_date,time:b.inspection_time?String(b.inspection_time).slice(0,5):'',status:b.status,room:b.current_room||'Kök',surface:b.current_surface||'Vägg 1',entries:(points||[]).filter(p=>p.inspection_id===b.id).map(p=>({room:roomMap.get(p.room_id)?.room_name||'Kök',surface:p.surface_name,finding:p.finding,assessment:p.assessment,chargeAmount:Number(p.charge_amount)||0,priority:p.priority,photoNames:[]}))}));
+  bookings=(rows||[]).map(b=>({id:b.id,address:b.address,apartment:b.apartment_number||'',inspector:b.inspector||'',date:b.inspection_date,time:b.inspection_time?String(b.inspection_time).slice(0,5):'',status:b.status,room:b.current_room||'Kök',surface:b.current_surface||'Vägg 1',entries:(points||[]).filter(p=>p.inspection_id===b.id).map(p=>({room:roomMap.get(p.room_id)?.room_name||'Kök',surface:p.surface_name,finding:p.finding,assessment:(p.assessment==='utan_anmarkning'?'ok':p.assessment),chargeAmount:Number(p.charge_amount)||0,priority:p.priority,photoNames:[]}))}));
   if(activeBookingId&&!bookings.some(b=>b.id===activeBookingId))activeBookingId=null;
  }finally{isLoadingRemote=false;}
 }
