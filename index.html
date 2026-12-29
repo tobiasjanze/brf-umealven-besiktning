@@ -159,7 +159,7 @@ async function enterApp(user){
  }catch(e){console.error(e);$('bookingCards').textContent='Kunde inte läsa besiktningsdatabasen. Kontrollera att SQL-migreringen är körd. '+(e.message||'');}
 }
 function showLogin(){currentUser=null;$('appShell').hidden=true;$('loginPanel').hidden=false;}
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('loginForm').querySelector('button');button.disabled=true;$('loginStatus').textContent='Loggar in…';const {data,error}=await db.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});button.disabled=false;if(error){$('loginStatus').textContent='Inloggningen misslyckades. Kontrollera e-post och lösenord.';return;}await enterApp(data.user);});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('loginForm').querySelector('button');button.disabled=true;$('loginStatus').textContent='Loggar in…';const {data,error}=await db.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});button.disabled=false;if(error){$('loginStatus').textContent='Inloggningen misslyckades. Kontrollera e-post och lösenord.';return;}});
 $('logoutButton').addEventListener('click',async()=>{await db.auth.signOut();showLogin();});
 db.auth.onAuthStateChange((event,session)=>{if(session?.user&&!currentUser)enterApp(session.user);else if(!session?.user&&currentUser)showLogin();});
 db.auth.getSession().then(({data,error})=>{if(error){showLogin();return;}if(data.session?.user)enterApp(data.session.user);else showLogin();});
