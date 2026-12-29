@@ -299,10 +299,78 @@ $('clearButton').addEventListener('click',()=>{if(confirm('Rensa alla kontrollpu
 ['address','apt','inspector','date','timeHour','timeMinute'].forEach(id=>$(id).addEventListener('change',()=>{syncActiveBooking();saveState();}));
 ['assessment','priority'].forEach(id=>$(id).addEventListener('change',()=>{saveCurrentSurfaceDraft();syncActiveBooking();saveState();}));
 ['bookAddress','bookApt','bookInspector','bookDate','bookHour','bookMinute'].forEach(id=>$(id).addEventListener('input',saveState));
-const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;let recognition;
-if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang='sv-SE';recognition.continuous=true;recognition.interimResults=true;recognition.onresult=e=>{let finalText='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)finalText+=e.results[i][0].transcript+' ';}$('finding').value+=finalText;saveState();};recognition.onerror=e=>$('speechStatus').textContent='Taligenkänning: '+e.error+'. Du kan fortsätta skriva manuellt.';recognition.onend=()=>{$('micButton').disabled=false;$('stopButton').disabled=true;saveState();};$('speechStatus').textContent='Svensk diktering är tillgänglig i den här webbläsaren.';}else{$('micButton').disabled=true;$('speechStatus').textContent='Den här webbläsaren stöder inte inbyggd taligenkänning. Använd manuell text tills vi har valt en kompatibel lösning.';}
-$('micButton').addEventListener('click',()=>{if(recognition){try{recognition.start();$('micButton').disabled=true;$('stopButton').disabled=false;$('speechStatus').textContent='Lyssnar… prata tydligt på svenska.';}catch(e){$('speechStatus').textContent='Kunde inte starta mikrofonen. Kontrollera webbläsarens mikrofontillstånd.';}}});
-$('stopButton').addEventListener('click',()=>{if(recognition)recognition.stop();$('micButton').disabled=false;$('stopButton').disabled=true;$('speechStatus').textContent='Dikteringen är stoppad. Granska texten innan du sparar.';});
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition,dictationWanted=false,recognitionActive=false,recognitionRestartTimer=null;
+function startSpeechRecognition(){
+ if(!recognition||!dictationWanted||recognitionActive)return;
+ try{recognition.start();}
+ catch(error){
+  if(error.name==='InvalidStateError'){return;}
+  dictationWanted=false;$('micButton').disabled=false;$('stopButton').disabled=true;
+  $('speechStatus').textContent='Kunde inte starta dikteringen. Kontrollera mikrofontillståndet och försök igen.';
+ }
+}
+if(SpeechRecognition){
+ recognition=new SpeechRecognition();
+ recognition.lang='sv-SE';
+ recognition.continuous=true;
+ recognition.interimResults=false;
+ recognition.onstart=()=>{
+  recognitionActive=true;
+  $('micButton').disabled=true;$('stopButton').disabled=false;
+  $('speechStatus').textContent='Diktering aktiv – du kan byta rum och yta. Tryck på Stoppa när du är klar.';
+ };
+ recognition.onresult=e=>{
+  let finalText='';
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   if(e.results[i].isFinal)finalText+=e.results[i][0].transcript;
+  }
+  if(finalText.trim()){
+   const field=$('finding');
+   const separator=field.value.trim()?' ':'';
+   field.value+=separator+finalText.trim();
+   saveCurrentSurfaceDraft();
+   syncActiveBooking();
+   saveState();
+  }
+ };
+ recognition.onerror=e=>{
+  if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+   dictationWanted=false;
+   $('speechStatus').textContent='Mikrofonåtkomst nekades. Tillåt mikrofonen i Safaris webbplatsinställningar och försök igen.';
+  }else if(e.error!=='no-speech'&&e.error!=='aborted'){
+   $('speechStatus').textContent='Taligenkänning: '+e.error+'. Försöker återansluta om dikteringen fortfarande är aktiv.';
+  }
+ };
+ recognition.onend=()=>{
+  recognitionActive=false;
+  if(dictationWanted){
+   $('speechStatus').textContent='Återansluter dikteringen…';
+   clearTimeout(recognitionRestartTimer);
+   recognitionRestartTimer=setTimeout(startSpeechRecognition,350);
+  }else{
+   $('micButton').disabled=false;$('stopButton').disabled=true;
+   $('speechStatus').textContent='Dikteringen är stoppad. Granska texten innan du sparar.';
+   saveCurrentSurfaceDraft();syncActiveBooking();saveState();
+  }
+ };
+ $('speechStatus').textContent='Svensk diktering är tillgänglig. Starta dikteringen när du vill börja.';
+}else{
+ $('micButton').disabled=true;
+ $('speechStatus').textContent='Den här webbläsaren stöder inte inbyggd taligenkänning. Använd manuell text tills vi har valt en kompatibel lösning.';
+}
+$('micButton').addEventListener('click',()=>{
+ if(!recognition)return;
+ dictationWanted=true;
+ $('speechStatus').textContent='Startar dikteringen…';
+ startSpeechRecognition();
+});
+$('stopButton').addEventListener('click',()=>{
+ dictationWanted=false;clearTimeout(recognitionRestartTimer);
+ if(recognition&&recognitionActive)recognition.stop();
+ else{$('micButton').disabled=false;$('stopButton').disabled=true;$('speechStatus').textContent='Dikteringen är stoppad. Granska texten innan du sparar.';}
+ saveCurrentSurfaceDraft();syncActiveBooking();saveState();
+});
 window.addEventListener('beforeunload',e=>{if(activeBookingId){syncActiveBooking();saveState();e.preventDefault();e.returnValue='';}});
 showLogin();
 </script>
